@@ -1,0 +1,34 @@
+GET http://localhost:8000/clientes
+
+###
+
+GET http://localhost:8000/clientes/1
+
+###
+
+POST http://localhost:8000/clientes
+Content-Type: application/json
+
+{
+    "nome": "Pedro",
+    "email":"Pedro@gmail.xom",
+    "telefone":"246688888"
+}
+
+###
+
+PUT http://localhost:8000/clientes/1
+Content-Type: application/json
+
+{
+    "nome": "Pedro Watanabe",
+    "email":"Pedro@gmail.xom",
+    "telefone":"246688888"
+}
+
+###
+
+DELETE http://localhost:8000/clientes/1
+
+
+
