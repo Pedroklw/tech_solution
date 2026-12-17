@@ -1,18 +1,22 @@
 from typing import Annotated
 
+from fastapi.requests import Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
 from  fastapi import APIRouter, Depends, HTTPException
 from app.modelos.cliente import Cliente, ClienteCriarAtualizar
 from app.banco_de_dados.cliente_repositorio import ClienteRepositorio
 from app.dependencias import obter_cliente_repositorio
 
 router = APIRouter(
-    prefix="/clientes",
+    prefix="/api/clientes",
 )
 
-CLIENTE_LIST = clientes_list = [
-        Cliente(id_=1 ,nome="Pedro", email="Pedro@gmail.com", telefone="9313284219"),
-        Cliente(id_=2, nome="João", email="joao@gmail.com", telefone="9393784219")
-        ]
+front_router = APIRouter(
+    prefix="/clientes"
+)
+
+templates = Jinja2Templates(directory="templates")
 
 @router.get("/",response_model=list[Cliente])
 async def listar_clientes(cliente_repositorio: Annotated[ClienteRepositorio, Depends(obter_cliente_repositorio)]):
@@ -45,3 +49,39 @@ async def deletar_cliente(cliente_repositorio: Annotated[ClienteRepositorio, Dep
     sucesso = await cliente_repositorio.deletar_cliente(cliente_id)
     if not sucesso:
         raise HTTPException(status_code=404, detail="Cliente não encontrado!")
+    
+
+@front_router.get("/", response_class=HTMLResponse)
+async def pagina_listar_clientes(
+    request: Request,
+    cliente_repositorio: Annotated[ClienteRepositorio, Depends(obter_cliente_repositorio)],
+):
+    clientes = await cliente_repositorio.listar_clientes()
+    return templates.TemplateResponse(
+        request=request,
+        name="clientes.html",
+        context={"clientes": clientes},
+    )
+    
+@front_router.get("/novo", response_class=HTMLResponse)
+async def pagina_criar_cliente(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="cliente_novo.html",
+        context={},
+    )
+    
+@front_router.get("/{cliente_id}", response_class=HTMLResponse)
+async def pagina_editar_cliente(
+    request: Request,
+    cliente_id: int,
+    cliente_repositorio: Annotated[ClienteRepositorio, Depends(obter_cliente_repositorio)],
+):
+    cliente = await cliente_repositorio.obter_cliente(cliente_id)
+    if not cliente:
+        raise HTTPException(status_code=404, detail="Cliente não encontrado!")
+    return templates.TemplateResponse(
+        request=request,
+        name="clientes-form.html",
+        context={"cliente": cliente},
+    )
